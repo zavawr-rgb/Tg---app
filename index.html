@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Protocol</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background-color: #000;
+            color: #ff2a2a;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        #terminal {
+            font-size: 12px;
+            line-height: 1.5;
+            text-shadow: 0 0 5px #ff0000;
+            white-space: pre-wrap;
+            flex-grow: 1;
+        }
+
+        #love-cloud {
+            display: none;
+            text-align: right;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #d9534f;
+            text-shadow: 0 0 8px rgba(255, 0, 0, 0.5);
+            animation: fadeIn 3s;
+            padding-bottom: 20px;
+        }
+
+        .love-line:nth-child(odd) {
+            margin-right: 20px;
+            opacity: 0.8;
+        }
+        .love-line:nth-child(even) {
+            margin-right: 40px;
+            opacity: 0.6;
+        }
+
+        #secret-btn {
+            background-color: #e60023;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(230, 0, 35, 0.7);
+            display: none;
+            transition: 0.3s;
+            margin-top: 20px;
+            width: fit-content;
+        }
+
+        #secret-btn:hover {
+            background-color: #ff1a40;
+            box-shadow: 0 0 25px rgba(255, 26, 64, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="terminal"></div>
+
+    <div id="love-cloud">
+        <div class="love-line">Σ' αγαπώ</div>
+        <div class="love-line">Te amo</div>
+        <div class="love-line">사랑해</div>
+        <div class="love-line">Seni seviyorum</div>
+        <div class="love-line">Ich liebe dich</div>
+        <div class="love-line">Я тебя люблю</div>
+        <div class="love-line">Eu te amo</div>
+        <div class="love-line">Jag älskar dig</div>
+        <div class="love-line">我爱你</div>
+    </div>
+
+    <button id="secret-btn" onclick="sendSecret()">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+
+    <script>
+        const tg = window.Telegram.WebApp || { expand: () => {}, showPopup: (opts) => alert(opts.title + "\n\n" + opts.message) };
+        if (tg.expand) tg.expand();
+
+        const terminal = document.getElementById('terminal');
+        const cloud = document.getElementById('love-cloud');
+        const btn = document.getElementById('secret-btn');
+
+        const logs = [
+            "[system] Initializing heart.PROTOCOL_v2.0...",
+            "[status] READY",
+            "> Секретное сообщение для тебя, открой его",
+            "..."
+        ];
+
+        let i = 0;
+        let j = 0;
+        let currentLine = "";
+
+        function typeWriter() {
+            if (i < logs.length) {
+                if (j < logs[i].length) {
+                    currentLine += logs[i][j];
+                    terminal.innerHTML = currentLine;
+                    j++;
+                    setTimeout(typeWriter, 30);
+                } else {
+                    currentLine += "<br>";
+                    terminal.innerHTML = currentLine;
+                    i++;
+                    j = 0;
+                    setTimeout(typeWriter, 500);
+                }
+            } else {
+                setTimeout(() => {
+                    cloud.style.display = 'block';
+                    btn.style.display = 'block';
+                    terminal.innerHTML += "<br><span style='color:#555; font-size:10px;'>(это просто нажми и увидишь)</span>";
+                }, 500);
+            }
+        }
+
+        typeWriter();
+
+        function sendSecret() {
+            const opts = {
+                title: "Секретное сообщение 💌",
+                message: "Я тебя люблю. Это было секретное сообщение.",
+                buttons: [{ type: "ok" }]
+            };
+            if (tg.showPopup) {
+                tg.showPopup(opts);
+            } else {
+                alert(opts.title + "\n\n" + opts.message);
+            }
+            btn.innerText = "Отправлено ✓";
+            btn.style.backgroundColor = "#28a745";
+            btn.disabled = true;
+        }
+    </script>
+</body>
+</html>
