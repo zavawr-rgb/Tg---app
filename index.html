@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Protocol</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background-color: #000;
+            color: #ff2a2a;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        #terminal {
+            font-size: 12px;
+            line-height: 1.5;
+            text-shadow: 0 0 5px #ff0000;
+            white-space: pre-wrap;
+            flex-shrink: 0;
+        }
+
+        #heart-container {
+            display: none;
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+            min-height: 360px;
+            margin: 10px 0;
+        }
+
+        #heart-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #secret-btn {
+            background-color: #e60023;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(230, 0, 35, 0.7);
+            display: none;
+            transition: 0.3s;
+            margin-top: 10px;
+            width: fit-content;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="terminal"></div>
+
+    <div id="heart-container">
+        <canvas id="heart-canvas"></canvas>
+    </div>
+
+    <button id="secret-btn" onclick="sendSecret()">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+
+    <script>
+        const tg = window.Telegram.WebApp || { expand: () => {} };
+        if (tg.expand) tg.expand();
+
+        const terminal = document.getElementById('terminal');
+        const heartContainer = document.getElementById('heart-container');
+        const canvas = document.getElementById('heart-canvas');
+        const ctx = canvas.getContext('2d');
+        const btn = document.getElementById('secret-btn');
+
+        const logs = [
+            "[system] Initializing heart.PROTOCOL_v2.0...",
+            "[status] READY",
+            "> Секретное сообщение для тебя, открой его",
+            "..."
+        ];
+
+        let i = 0;
+        let j = 0;
+        let currentLine = "";
+
+        function typeWriter() {
+            if (i < logs.length) {
+                if (j < logs[i].length) {
+                    currentLine += logs[i][j];
+                    terminal.innerHTML = currentLine;
+                    j++;
+                    setTimeout(typeWriter, 25);
+                } else {
+                    currentLine += "<br>";
+                    terminal.innerHTML = currentLine;
+                    i++;
+                    j = 0;
+                    setTimeout(typeWriter, 400);
+                }
+            } else {
+                setTimeout(() => {
+                    btn.style.display = 'block';
+                }, 400);
+            }
+        }
+
+        // Подготовка точек сердца (уменьшили количество до 36)
+        function getHeartPoints() {
+            const words = [
+                "Σ' αγαπώ", "Te amo", "사랑해", "Seni seviyorum",
+                "Ich liebe dich", "Я тебя люблю", "Eu te amo",
+                "Jag älskar dig", "我爱你", "Je t'aime"
+            ];
+
+            const rect = heartContainer.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            // Масштаб с запасом, чтобы слова не вылезали
+            const scale = Math.min(canvas.width, canvas.height) / 42;
+            const total = 36;
+
+            const points = [];
+            for (let k = 0; k < total; k++) {
+                const t = (k / total) * Math.PI * 2;
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+                points.push({
+                    px: cx + x * scale,
+                    py: cy + y * scale,
+                    word: words[k % words.length],
+                    alpha: 0.65 + Math.random() * 0.35
+                });
+            }
+            return points;
+        }
+
+        let heartPoints = [];
+        let pulseStartTime = 0;
+        let pulseActive = false;
+
+        function drawFrame(scaleFactor, brightness) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            heartPoints.forEach(p => {
+                const dx = p.px - cx;
+                const dy = p.py - cy;
+
+                const px = cx + dx * scaleFactor;
+                const py = cy + dy * scaleFactor;
+
+                ctx.font = "bold 9px Arial";
+                ctx.fillStyle = `rgba(255, 60, 60, ${Math.min(p.alpha * brightness, 1)})`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.shadowColor = "#ff0000";
+                ctx.shadowBlur = 8 * brightness;
+
+                ctx.fillText(p.word, px, py);
+            });
+        }
+
+        function startHeart() {
+            heartPoints = getHeartPoints();
+            let step = 0;
+            const total = heartPoints.length;
+
+            function animateDraw() {
+                // Рисуем уже появившиеся точки
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let k = 0; k <= step; k++) {
+                    const p = heartPoints[k];
+                    ctx.font = "bold 9px Arial";
+                    ctx.fillStyle = `rgba(255, 60, 60, ${p.alpha})`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.shadowColor = "#ff0000";
+                    ctx.shadowBlur = 8;
+
+                    ctx.fillText(p.word, p.px, p.py);
+                }
+
+                step++;
+                if (step < total) {
+                    // 36 точек за ~5 секунд → 140 мс на точку
+                    setTimeout(animateDraw, 140);
+                } else {
+                    // Запускаем пульсацию
+                    pulseActive = true;
+                    pulseStartTime = Date.now();
+                    pulseLoop();
+                }
+            }
+
+            animateDraw();
+        }
+
+        function pulseLoop() {
+            if (!pulseActive) return;
+
+            const elapsed = Date.now() - pulseStartTime;
+            const period = 1400; // 1.4 сек на биение
+            const phase = Math.sin((elapsed / period) * Math.PI * 2);
+
+            const scaleFactor = 1 + phase * 0.04; // ±4%
+            const brightness = 1 + phase * 0.15;
+
+            drawFrame(scaleFactor, brightness);
+
+            requestAnimationFrame(pulseLoop);
+        }
+
+        typeWriter();
+
+        function sendSecret() {
+            heartContainer.style.display = 'block';
+            btn.style.display = 'none';
+            startHeart();
+        }
+    </script>
+</body>
+</html>
